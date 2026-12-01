@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Management System</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 850px; margin: 35px auto; padding: 0 16px; }
+    input { padding: 8px; margin: 5px; } button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    li { margin: 10px 0; } #message { margin: 12px 0; color: #174a25; }
+  </style>
+</head>
+<body>
+  <h1>Student Management System</h1>
+  <h2>Add a student</h2>
+  <form id="addForm">
+    <input id="name" placeholder="Student name" required>
+    <input id="mark" type="number" min="0" max="100" placeholder="Mark (0-100)" required>
+    <button type="submit">Add student</button>
+  </form>
+  <p id="message"></p>
+  <h2>Student records</h2>
+  <button onclick="loadStudents()">Refresh list</button>
+  <ul id="students"></ul>
+  <script>
+    const message = document.getElementById("message");
+    async function loadStudents() {
+      const response = await fetch("/students");
+      const data = await response.json();
+      const list = document.getElementById("students");
+      list.innerHTML = "";
+      data.students.forEach(student => {
+        const item = document.createElement("li");
+        item.textContent = `ID ${student.id}: ${student.name} — mark ${student.mark} `;
+        const edit = document.createElement("button");
+        edit.textContent = "Edit";
+        edit.onclick = () => updateStudent(student);
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.onclick = () => deleteStudent(student.id);
+        item.append(edit, remove);
+        list.appendChild(item);
+      });
+    }
+    document.getElementById("addForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const payload = {
+        name: document.getElementById("name").value,
+        mark: Number(document.getElementById("mark").value)
+      };
+      const response = await fetch("/students", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      message.textContent = response.ok ? "Student added successfully." : data.error;
+      if (response.ok) { event.target.reset(); loadStudents(); }
+    });
+    async function updateStudent(student) {
+      const name = prompt("Enter updated student name:", student.name);
+      if (name === null) return;
+      const markText = prompt("Enter updated mark (0-100):", student.mark);
+      if (markText === null) return;
+      const response = await fetch(`/students/${student.id}`, {
+        method: "PUT", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, mark: Number(markText)})
+      });
+      const data = await response.json();
+      message.textContent = response.ok ? "Student updated." : data.error;
+      loadStudents();
+    }
+    async function deleteStudent(id) {
+      if (!confirm("Delete this student?")) return;
+      const response = await fetch(`/students/${id}`, {method: "DELETE"});
+      const data = await response.json();
+      message.textContent = data.message || data.error;
+      loadStudents();
+    }
+    loadStudents();
+  </script>
+</body>
+</html>
