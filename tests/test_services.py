@@ -11,7 +11,7 @@ class GradeCalculationTests(unittest.TestCase):
         self.assertEqual(calculate_grade(40), "F")
 
     def test_boundaries(self):
-        self.assertEqual(calculate_grade(90), "F")
+        self.assertEqual(calculate_grade(90), "A")
         self.assertEqual(calculate_grade(80), "B")
         self.assertEqual(calculate_grade(70), "C")
         self.assertEqual(calculate_grade(60), "D")
